@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanji Reading Quiz</title>
+<style>
+:root{--ink:#182333;--muted:#687386;--accent:#315bd6;--bg:#f3f6fb;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);padding:22px}
+main{max-width:650px;margin:25px auto;background:var(--card);border-radius:22px;padding:26px;box-shadow:0 12px 40px #1b315012}
+.kicker{color:var(--accent);font-weight:700;letter-spacing:.08em;font-size:.78rem;text-transform:uppercase}
+h1{font-size:1.7rem;margin:.4rem 0}.sub{color:var(--muted);line-height:1.5}
+.top{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.9rem;margin:22px 0 9px}
+.track{height:8px;background:#e8edf6;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.question{margin:24px 0 16px;background:#f6f8fc;border:1px solid #e8edf6;border-radius:18px;text-align:center;padding:28px 12px}
+.kanji{font-size:4.4rem;font-weight:750;line-height:1.2}.hint{color:var(--muted);margin-top:8px}
+.answers{display:grid;gap:10px}.answer{padding:15px 16px;border:1px solid #dce3ef;background:white;border-radius:13px;text-align:left;font-size:1.05rem;cursor:pointer}
+.answer:hover{border-color:var(--accent);background:#f7f9ff}.answer:disabled{cursor:default}.correct{border-color:#159455!important;background:#eaf8f0!important}.wrong{border-color:#d94a4a!important;background:#fff0f0!important}
+.feedback{margin-top:16px;padding:15px;border-radius:13px;background:#f2f5fa;line-height:1.6}.feedback.good{background:#eaf8f0}.feedback.bad{background:#fff0f0}
+button.next{margin-top:16px;width:100%;padding:15px;border:0;border-radius:13px;background:var(--accent);color:white;font-weight:700;font-size:1rem;cursor:pointer}
+.result{text-align:center;padding:24px 5px}.score{font-size:3rem;font-weight:800;color:var(--accent)}.review{text-align:left;margin-top:20px}.review div{padding:9px 0;border-bottom:1px solid #edf0f5}
+@media(max-width:480px){body{padding:10px}main{margin:8px auto;padding:20px}.kanji{font-size:3.8rem}}
+</style>
+</head>
+<body>
+<main>
+ <div class="kicker">Latihan kosakata kanji</div>
+ <h1>Tebak Cara Baca Kanji</h1>
+ <p class="sub">Pilih bacaan hiragana yang tepat. Setelah menjawab, kamu akan melihat arti kata dan hasilnya.</p>
+ <div class="top"><span id="progress">Soal 1 dari 21</span><span id="score">Skor: 0</span></div>
+ <div class="track"><div class="fill" id="fill"></div></div>
+ <section id="quiz">
+  <div class="question"><div class="kanji" id="kanji">体</div><div class="hint">Bagaimana cara membacanya?</div></div>
+  <div class="answers" id="answers"></div>
+  <div id="feedback"></div>
+  <button class="next" id="next" hidden>Soal berikutnya</button>
+ </section>
+ <section id="result" hidden></section>
+</main>
+<script>
+const data=[
+["体","からだ","tubuh"],["一体","いったい","sebenarnya / apa-apaan (bergantung konteks)"],["正体","しょうたい","identitas atau wujud asli"],["大体","だいたい","secara umum / kira-kira"],["体調","たいちょう","kondisi tubuh"],["体重","たいじゅう","berat badan"],["体温計","たいおんけい","termometer tubuh"],["体温","たいおん","suhu tubuh"],["気体","きたい","zat gas"],["体制","たいせい","sistem atau susunan organisasi"],["体型","たいけい","bentuk tubuh"],["体系","たいけい","sistem / susunan sistematis"],["具体的","ぐたいてき","konkret / spesifik"],["勿体ない","もったいない","sayang / mubazir"],["団体","だんたい","kelompok / organisasi"],["体操","たいそう","senam"],["体験","たいけん","pengalaman langsung"],["固体","こたい","zat padat"],["液体","えきたい","zat cair"],["死体","したい","mayat / jasad"],["全体","ぜんたい","keseluruhan"]
+];
+let order=[],idx=0,score=0,history=[],locked=false;
+const $=id=>document.getElementById(id);
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function start(){order=shuffle(data.map((_,i)=>i));idx=0;score=0;history=[];$("result").hidden=true;$("quiz").hidden=false;render()}
+function render(){
+ locked=false;const item=data[order[idx]];
+ $("progress").textContent=`Soal ${idx+1} dari ${data.length}`;$("score").textContent=`Skor: ${score}`;$("fill").style.width=`${idx/data.length*100}%`;
+ $("kanji").textContent=item[0];$("feedback").innerHTML="";$("next").hidden=true;
+ const distractors=shuffle(data.filter((d,i)=>i!==order[idx]&&d[1]!==item[1]).map(d=>d[1]));
+ const options=shuffle([item[1],...distractors.slice(0,3)]);
+ $("answers").innerHTML="";
+ options.forEach((v,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=`${["A","B","C","D"][i]}.　${v}`;b.onclick=()=>choose(v,b);$("answers").appendChild(b)});
+}
+function choose(v,btn){
+ if(locked)return;locked=true;const item=data[order[idx]],ok=v===item[1];if(ok)score++;
+ history.push({word:item[0],reading:item[1],meaning:item[2],chosen:v,ok});
+ [...$("answers").children].forEach(b=>{b.disabled=true;if(b.textContent.endsWith(item[1]))b.classList.add("correct")});
+ if(!ok)btn.classList.add("wrong");
+ $("feedback").className="feedback "+(ok?"good":"bad");
+ $("feedback").innerHTML=`<strong>${ok?"Benar!":"Belum tepat."}</strong><br>Bacaan: <strong>${item[1]}</strong><br>Arti: ${item[2]}`;
+ $("score").textContent=`Skor: ${score}`;$("next").textContent=idx===data.length-1?"Lihat hasil":"Soal berikutnya";$("next").hidden=false;
+}
+$("next").onclick=()=>{idx++;if(idx<data.length)render();else finish()};
+function finish(){
+ $("quiz").hidden=true;$("result").hidden=false;$("fill").style.width="100%";
+ const pct=Math.round(score/data.length*100);
+ $("result").innerHTML=`<div class="result"><div class="kicker">Latihan selesai</div><h2>Hasil kuis kamu</h2><div class="score">${score}/${data.length}</div><p>${pct}% jawaban benar</p><button class="next" id="again">Ulangi dengan urutan baru</button></div><div class="review"><h3>Review jawaban</h3>${history.map(h=>`<div><strong>${h.word}</strong> — ${h.reading} · ${h.meaning}<br><small>${h.ok?"✓ Benar":"✗ Jawabanmu: "+h.chosen}</small></div>`).join("")}</div>`;
+ $("again").onclick=start;
+}
+start();
+</script>
+</body>
+</html>
